@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Season Stats · 2027 Degenerate Golf Games</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/site.css">
+    <style>
+        /* ---------- KPI tiles ---------- */
+        .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+
+        .kpi {
+            padding: 16px;
+            border-radius: var(--radius);
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            color: #fff;
+        }
+
+        .kpi .label {
+            font-size: 0.66rem;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--gold-soft);
+        }
+
+        .kpi .big {
+            font-size: 1.9rem;
+            font-weight: 800;
+            margin: 6px 0 2px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .kpi .sub { font-size: 0.76rem; color: rgba(255, 255, 255, 0.65); }
+
+        /* ---------- Filter bar ---------- */
+        .filters {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            margin: 18px 0 16px;
+            padding: 12px;
+            border-radius: var(--radius);
+            background: rgba(10, 36, 25, 0.92);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px 14px;
+            align-items: center;
+            color: #fff;
+        }
+
+        .seg {
+            display: inline-flex;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 999px;
+            padding: 3px;
+        }
+
+        .seg button {
+            border: 0;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.75);
+            font: inherit;
+            font-size: 0.82rem;
+            font-weight: 600;
+            padding: 7px 14px;
+            border-radius: 999px;
+            cursor: pointer;
+        }
+
+        .seg button.on { background: var(--gold); color: var(--green-900); }
+
+        .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+        .chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            background: transparent;
+            color: rgba(255, 255, 255, 0.55);
+            font: inherit;
+            font-size: 0.8rem;
+            font-weight: 600;
+            padding: 5px 11px 5px 8px;
+            border-radius: 999px;
+            cursor: pointer;
+        }
+
+        .chip .sw { width: 10px; height: 10px; border-radius: 50%; opacity: 0.4; }
+        .chip.on { background: rgba(255, 255, 255, 0.12); color: #fff; border-color: rgba(255, 255, 255, 0.45); }
+        .chip.on .sw { opacity: 1; }
+
+        .filters select {
+            font: inherit;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #fff;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 999px;
+            padding: 6px 12px;
+        }
+
+        .filters select option { color: var(--ink); }
+
+        .filters .spacer { flex: 1; }
+
+        .filters .count { font-size: 0.75rem; color: rgba(255, 255, 255, 0.6); }
+
+        /* ---------- Tables ---------- */
+        .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+        table.data {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            font-variant-numeric: tabular-nums;
+        }
+
+        table.data th {
+            text-align: right;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--muted);
+            padding: 10px 9px;
+            border-bottom: 1px solid var(--line);
+            white-space: nowrap;
+            background: var(--paper);
+        }
+
+        table.data th.sortable { cursor: pointer; user-select: none; }
+        table.data th.sortable:hover { color: var(--ink); }
+        table.data th .arrow { color: var(--fairway); }
+        table.data th:first-child, table.data td:first-child { text-align: left; }
+        table.data th.left, table.data td.left { text-align: left; }
+
+        table.data td {
+            text-align: right;
+            padding: 10px 9px;
+            border-bottom: 1px solid var(--line);
+            white-space: nowrap;
+        }
+
+        table.data tbody tr.round-row { cursor: pointer; }
+        table.data tbody tr.round-row:hover td { background: var(--cream); }
+        table.data tbody tr.open td { background: var(--cream); }
+
+        .who { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+        .who .player-avatar { width: 26px; height: 26px; margin: 0; }
+        .who .sw { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+        .score { font-weight: 700; }
+        .score small { font-weight: 600; color: var(--muted); margin-left: 4px; font-size: 0.72rem; }
+        .score.low { color: var(--win); }
+        .score.low::before { content: '★ '; font-size: 0.7rem; }
+        .dash { color: #b9b2a3; }
+
+        .muted { color: var(--muted); }
+        .tiny { font-size: 0.72rem; }
+
+        .caret {
+            display: inline-block;
+            width: 14px;
+            color: var(--muted);
+            transition: transform 0.15s ease;
+        }
+
+        tr.open .caret { transform: rotate(90deg); }
+
+        .winners { font-size: 0.78rem; color: var(--muted); }
+        .winners strong { color: var(--ink); }
+
+        /* ---------- Round detail scorecard ---------- */
+        td.detail { padding: 0 !important; background: var(--cream); white-space: normal; text-align: left !important; }
+
+        .detail-inner { padding: 6px 14px 18px; }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: 110px repeat(9, minmax(30px, 1fr)) 46px repeat(9, minmax(30px, 1fr)) 46px 50px;
+            gap: 3px;
+            min-width: 820px;
+            font-size: 0.78rem;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .cg { text-align: center; padding: 5px 0; border-radius: 6px; }
+        .cg.h { background: var(--green-900); color: #fff; font-weight: 700; }
+        .cg.h.t { background: var(--green-700); color: var(--gold-soft); }
+        .cg.l { text-align: left; font-weight: 700; color: var(--green-900); padding-left: 2px; }
+        .cg.p { color: var(--muted); font-size: 0.7rem; }
+        .cg.t { background: #e8e1cf; font-weight: 700; }
+        .cg.s { background: #fff; }
+
+        .n {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px; height: 24px;
+            font-weight: 700;
+        }
+
+        .n.eagle { border-radius: 50%; box-shadow: 0 0 0 1.5px var(--ink), 0 0 0 3px #fff, 0 0 0 4.5px var(--ink); }
+        .n.birdie { border-radius: 50%; box-shadow: 0 0 0 1.5px var(--ink); }
+        .n.bogey { border-radius: 3px; box-shadow: 0 0 0 1.5px var(--ink); }
+        .n.double { border-radius: 3px; box-shadow: 0 0 0 1.5px var(--ink), 0 0 0 3px #fff, 0 0 0 4.5px var(--ink); }
+
+        .detail-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 0; font-size: 0.76rem; color: var(--muted); }
+        .detail-meta strong { color: var(--ink); }
+
+        .notation { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 0.72rem; color: var(--muted); align-items: center; }
+        .notation .n { width: 18px; height: 18px; font-size: 0.65rem; margin-right: 4px; }
+
+        /* ---------- Chart ---------- */
+        .chart-card { padding: 4px 18px 18px; }
+
+        .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.78rem; color: var(--ink); margin: 2px 0 8px; }
+        .legend span { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+        .legend i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+        .legend i.box { width: 10px; height: 10px; border-radius: 3px; }
+
+        .chart { position: relative; }
+        .chart svg { display: block; width: 100%; overflow: visible; }
+        .chart .grid line { stroke: var(--line); stroke-width: 1; }
+        .chart .axis text { fill: var(--muted); font-size: 11px; font-family: 'Inter', sans-serif; }
+        .chart .dlabel { fill: var(--ink); font-size: 11.5px; font-weight: 600; font-family: 'Inter', sans-serif; }
+
+        .tooltip {
+            position: fixed;
+            z-index: 50;
+            pointer-events: none;
+            background: var(--green-900);
+            color: #fff;
+            border-radius: 10px;
+            padding: 9px 11px;
+            font-size: 0.76rem;
+            line-height: 1.5;
+            box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.6);
+            min-width: 140px;
+            opacity: 0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .tooltip.show { opacity: 1; }
+        .tooltip .tt-title { font-weight: 700; color: var(--gold-soft); margin-bottom: 3px; }
+        .tooltip .tt-row { display: flex; justify-content: space-between; gap: 14px; }
+        .tooltip .tt-row span:first-child { display: inline-flex; align-items: center; gap: 6px; }
+        .tooltip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+        /* ---------- Scoring mix bars ---------- */
+        .mix { display: grid; gap: 10px; padding: 0 18px 18px; }
+        .mix-row { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 10px; }
+        .mix-bar { display: flex; gap: 2px; height: 22px; }
+        .mix-bar div { height: 100%; border-radius: 4px; min-width: 2px; }
+        .mix-cap { grid-column: 2; font-size: 0.72rem; color: var(--muted); margin-top: -4px; }
+
+        .two-col { display: grid; grid-template-columns: 1fr; gap: 18px; }
+
+        .empty {
+            padding: 36px 20px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        .empty strong { display: block; color: var(--green-900); font-family: 'Playfair Display', Georgia, serif; font-size: 1.2rem; margin-bottom: 4px; }
+
+        .hard { font-weight: 700; }
+
+        @media (min-width: 720px) {
+            .kpis { grid-template-columns: repeat(4, 1fr); gap: 14px; }
+            .two-col { grid-template-columns: 3fr 2fr; align-items: start; }
+        }
+
+        @media (max-width: 719px) {
+            .filters { position: static; }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-bg" aria-hidden="true"></div>
+
+    <header class="hero compact">
+        <div class="hero-content">
+            <div class="season-pill"><span class="dot"></span>2027 Season</div>
+            <h1>Season <em>Stats</em></h1>
+            <div class="subtitle">Every round <span>·</span> every player <span>·</span> every hole</div>
+            <a class="hero-btn ghost" href="index.html"><span aria-hidden="true">←</span> Back to the leaderboard</a>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="kpis" id="kpis" style="margin-top: 28px;"></div>
+
+        <div class="filters" id="filters">
+            <div class="seg" id="viewSeg">
+                <button data-view="rounds" class="on">By Round</button>
+                <button data-view="players">By Player</button>
+                <button data-view="holes">By Hole</button>
+            </div>
+            <div class="chips" id="playerChips"></div>
+            <div class="seg" id="modeSeg">
+                <button data-mode="gross" class="on">Gross</button>
+                <button data-mode="net">Net</button>
+            </div>
+            <select id="monthSelect" aria-label="Month"></select>
+            <select id="courseSelect" aria-label="Course"></select>
+            <span class="spacer"></span>
+            <span class="count" id="roundCount"></span>
+        </div>
+
+        <section id="view-rounds"></section>
+        <section id="view-players" hidden></section>
+        <section id="view-holes" hidden></section>
+
+        <div class="last-updated" id="lastUpdated"></div>
+    </main>
+
+    <footer class="footer">
+        <a class="footer-link" href="index.html">← Back to the leaderboard</a>
+        <div class="tagline">"A tradition unlike any other"</div>
+        <small>Santa Ana Country Club · Est. 1901</small>
+    </footer>
+
+    <div class="tooltip" id="tooltip"></div>
+
+    <script src="assets/avatars.js"></script>
+    <script src="assets/season.js"></script>
+    <script>
+        const { PLAYERS, PLAYER_INFO, sum, formatVsPar, formatDate, avatarHtml } = Season;
+
+        // Scoring mix colors: diverging, blue under par, neutral at par, orange over par
+        const MIX = [
+            { key: 'eagles',  label: 'Eagle or better', color: '#1757ac' },
+            { key: 'birdies', label: 'Birdie',          color: '#5a9be8' },
+            { key: 'pars',    label: 'Par',             color: '#cfc8b8' },
+            { key: 'bogeys',  label: 'Bogey',           color: '#f4a26f' },
+            { key: 'doubles', label: 'Double or worse', color: '#d4561c' }
+        ];
+
+        let season = null;
+        const state = {
+            view: 'rounds',
+            mode: 'gross',
+            players: new Set(PLAYERS),
+            month: 'all',
+            course: 'all',
+            open: new Set(),
+            sort: {
+                rounds: { key: 'date', dir: -1 },
+                players: { key: 'avg', dir: 1 },
+                holes: { key: 'hole', dir: 1 }
+            }
+        };
+
+        // ================================================
+        // DATA HELPERS
+        // ================================================
+
+        const selected = () => PLAYERS.filter(p => state.players.has(p));
+
+        function filteredRounds() {
+            return season.rounds.filter(r =>
+                (state.month === 'all' || r.date.slice(0, 7) === state.month) &&
+                (state.course === 'all' || r.course === state.course));
+        }
+
+        const pr = (round, p) => Season.playerRound(season, round, p);
+
+        // A player's score for a round in the current mode
+        function roundScore(x) {
+            return state.mode === 'gross'
+                ? { main: x.grossTotal, vsPar: x.grossVsPar }
+                : { main: x.netTotal, vsPar: x.netVsPar };
+        }
+
+        function holeScores(x) { return state.mode === 'gross' ? x.gross : x.net; }
+
+        function avg(arr) { return arr.length ? sum(arr) / arr.length : null; }
+        function fmt1(n) { return n === null ? '–' : n.toFixed(1); }
+        function fmtVs1(n) {
+            if (n === null) return '–';
+            const r = Math.round(n * 10) / 10;
+            if (r === 0) return 'E';
+            return r > 0 ? `+${r.toFixed(1)}` : `−${Math.abs(r).toFixed(1)}`;
+        }
+
+        function teamText(round) {
+            const t = round.teamResult;
+            if (!t) return '<span class="dash">—</span>';
+            if (t.tie) return 'Tie';
+            return (t.winners || []).join(' & ');
+        }
+
+        function playerStats(p, rounds) {
+            const rs = rounds.map(r => pr(r, p)).filter(Boolean);
+            const totals = rs.map(x => roundScore(x).main);
+            const vsPars = rs.map(x => roundScore(x).vsPar);
+            const mix = { eagles: 0, birdies: 0, pars: 0, bogeys: 0, doubles: 0 };
+            const byPar = { 3: [], 4: [], 5: [] };
+            const front = [], back = [];
+            let w = 0, l = 0, t = 0, ctps = 0, wams = 0, snakes = 0;
+            rs.forEach((x, k) => {
+                MIX.forEach(m => { mix[m.key] += x[m.key]; });
+                const hs = holeScores(x);
+                hs.forEach((s, i) => { (byPar[x.par[i]] || (byPar[x.par[i]] = [])).push(s - x.par[i]); });
+                front.push(sum(hs.slice(0, 9)));
+                back.push(sum(hs.slice(9)));
+                ctps += x.ctps; wams += x.wams; snakes += x.snakes;
+            });
+            rounds.forEach(r => {
+                if (!Season.allFour(r) || !r.teamResult) return;
+                if (r.teamResult.tie) t++;
+                else if ((r.teamResult.winners || []).includes(p)) w++;
+                else l++;
+            });
+            const holes = rs.length * 18;
+            return {
+                player: p,
+                n: rs.length,
+                avg: avg(totals),
+                avgVsPar: avg(vsPars),
+                best: rs.length ? Math.min(...totals) : null,
+                worst: rs.length ? Math.max(...totals) : null,
+                mix,
+                parOrBetter: holes ? (mix.eagles + mix.birdies + mix.pars) / holes : null,
+                doublePct: holes ? mix.doubles / holes : null,
+                par3: avg(byPar[3]), par4: avg(byPar[4]), par5: avg(byPar[5]),
+                front: avg(front), back: avg(back),
+                w, l, t, ctps, wams, snakes
+            };
+        }
+
+        // ================================================
+        // FILTER BAR
+        // ================================================
+
+        function buildFilters() {
+            document.getElementById('playerChips').innerHTML = PLAYERS.map(p => `
+                <button class="chip on" data-player="${p}" aria-pressed="true">
+                    <span class="sw" style="background:${PLAYER_INFO[p].color}"></span>${p}
+                </button>`).join('');
+
+            const months = [...new Set(season.rounds.map(r => r.date.slice(0, 7)))].sort();
+            document.getElementById('monthSelect').innerHTML = '<option value="all">All months</option>' +
+                months.map(m => `<option value="${m}">${formatDate(m + '-15', { month: 'long', year: 'numeric' })}</option>`).join('');
+
+            const courses = [...new Set(season.rounds.map(r => r.course))].sort();
+            document.getElementById('courseSelect').innerHTML = '<option value="all">All courses</option>' +
+                courses.map(c => `<option value="${c}">${c}</option>`).join('');
+
+            document.getElementById('viewSeg').addEventListener('click', e => {
+                const b = e.target.closest('button'); if (!b) return;
+                state.view = b.dataset.view;
+                document.querySelectorAll('#viewSeg button').forEach(x => x.classList.toggle('on', x === b));
+                render();
+            });
+            document.getElementById('modeSeg').addEventListener('click', e => {
+                const b = e.target.closest('button'); if (!b) return;
+                state.mode = b.dataset.mode;
+                document.querySelectorAll('#modeSeg button').forEach(x => x.classList.toggle('on', x === b));
+                render();
+            });
+            document.getElementById('playerChips').addEventListener('click', e => {
+                const b = e.target.closest('.chip'); if (!b) return;
+                const p = b.dataset.player;
+                if (state.players.has(p)) {
+                    if (state.players.size === 1) return; // keep at least one player
+                    state.players.delete(p);
+                } else state.players.add(p);
+                b.classList.toggle('on', state.players.has(p));
+                b.setAttribute('aria-pressed', state.players.has(p));
+                render();
+            });
+            document.getElementById('monthSelect').addEventListener('change', e => { state.month = e.target.value; render(); });
+            document.getElementById('courseSelect').addEventListener('change', e => { state.course = e.target.value; render(); });
+        }
+
+        // ================================================
+        // SORTING
+        // ================================================
+
+        function sortHeader(view, key, label, cls = '') {
+            const s = state.sort[view];
+            const arrow = s.key === key ? `<span class="arrow">${s.dir === 1 ? '▲' : '▼'}</span>` : '';
+            return `<th class="sortable ${cls}" data-sort-view="${view}" data-sort-key="${key}">${label} ${arrow}</th>`;
+        }
+
+        document.addEventListener('click', e => {
+            const th = e.target.closest('th[data-sort-key]');
+            if (!th) return;
+            const s = state.sort[th.dataset.sortView];
+            if (s.key === th.dataset.sortKey) s.dir *= -1;
+            else { s.key = th.dataset.sortKey; s.dir = th.dataset.sortKey === 'date' ? -1 : 1; }
+            render();
+        });
+
+        function cmp(a, b, dir) {
+            if (a === null || a === undefined) return 1;
+            if (b === null || b === undefined) return -1;
+            return (a < b ? -1 : a > b ? 1 : 0) * dir;
+        }
+
+        // ================================================
+        // KPI TILES
+        // ================================================
+
+        function renderKpis(rounds) {
+            const ps = selected();
+            const entries = [];
+            rounds.forEach(r => ps.forEach(p => { const x = pr(r, p); if (x) entries.push(x); }));
+
+            const tiles = [];
+            tiles.push({ label: 'Rounds', big: rounds.length, sub: rounds.length ? `${formatDate(rounds[0].date)} – ${formatDate(rounds[rounds.length - 1].date)}` : 'None yet' });
+
+            if (entries.length) {
+                const low = entries.reduce((a, b) => roundScore(b).main < roundScore(a).main ? b : a);
+                tiles.push({ label: `Low ${state.mode} round`, big: roundScore(low).main, sub: `${low.player} · ${formatDate(low.date)}` });
+                const bird = entries.reduce((a, b) => (b.birdies + b.eagles) > (a.birdies + a.eagles) ? b : a);
+                tiles.push({ label: 'Most birdies in a round', big: bird.birdies + bird.eagles, sub: `${bird.player} · ${formatDate(bird.date)}` });
+                tiles.push({ label: `Average ${state.mode} score`, big: fmt1(avg(entries.map(x => roundScore(x).main))), sub: `${entries.length} player rounds` });
+            } else {
+                tiles.push({ label: `Low ${state.mode} round`, big: '—', sub: 'No rounds yet' });
+                tiles.push({ label: 'Most birdies in a round', big: '—', sub: 'No rounds yet' });
+                tiles.push({ label: `Average ${state.mode} score`, big: '—', sub: 'No rounds yet' });
+            }
+
+            document.getElementById('kpis').innerHTML = tiles.map(t => `
+                <div class="kpi"><div class="label">${t.label}</div><div class="big">${t.big}</div><div class="sub">${t.sub}</div></div>`).join('');
+        }
+
+        function emptyCard(text) {
+            return `<div class="card"><div class="empty"><strong>No rounds yet</strong>${text}</div></div>`;
+        }
+
+        // ================================================
+        // BY ROUND
+        // ================================================
+
+        function renderRounds(rounds) {
+            const el = document.getElementById('view-rounds');
+            if (!rounds.length) {
+                el.innerHTML = emptyCard(season.rounds.length
+                    ? 'No rounds match these filters.'
+                    : 'Every scorecard you send will show up here, newest first.');
+                return;
+            }
+            const ps = selected();
+            const s = state.sort.rounds;
+            const sorted = [...rounds].sort((a, b) => {
+                if (s.key === 'date') return cmp(a.date, b.date, s.dir);
+                const va = pr(a, s.key), vb = pr(b, s.key);
+                return cmp(va ? roundScore(va).main : null, vb ? roundScore(vb).main : null, s.dir);
+            });
+
+            let html = `<div class="card"><div class="card-header"><div>
+                <div class="eyebrow">${state.mode === 'gross' ? 'Gross scores' : 'Net scores'} · click a round for the full card</div>
+                <h3>Every Round</h3></div></div>
+                <div class="table-wrap"><table class="data"><thead><tr>
+                ${sortHeader('rounds', 'date', 'Date', 'left')}
+                <th class="left">Course</th>
+                ${ps.map(p => sortHeader('rounds', p, p)).join('')}
+                <th class="left">Team winners</th>
+                </tr></thead><tbody>`;
+
+            sorted.forEach(r => {
+                const id = r.date + '|' + r.course;
+                const xs = Object.fromEntries(ps.map(p => [p, pr(r, p)]));
+                const mains = ps.filter(p => xs[p]).map(p => roundScore(xs[p]).main);
+                const low = mains.length ? Math.min(...mains) : null;
+                const open = state.open.has(id);
+                html += `<tr class="round-row ${open ? 'open' : ''}" data-round="${id}">
+                    <td><span class="caret">▸</span> <strong>${formatDate(r.date, { weekday: 'short', month: 'short', day: 'numeric' })}</strong></td>
+                    <td class="left muted">${r.course}${r.tees ? ` · ${r.tees}` : ''}</td>
+                    ${ps.map(p => {
+                        const x = xs[p];
+                        if (!x) return '<td><span class="dash">—</span></td>';
+                        const sc = roundScore(x);
+                        return `<td><span class="score ${sc.main === low && ps.length > 1 ? 'low' : ''}">${sc.main}<small>${formatVsPar(sc.vsPar)}</small></span></td>`;
+                    }).join('')}
+                    <td class="left winners">${teamText(r)}</td>
+                </tr>`;
+                if (open) html += `<tr><td class="detail" colspan="${ps.length + 3}">${roundDetail(r, ps)}</td></tr>`;
+            });
+
+            html += '</tbody></table></div></div>';
+            el.innerHTML = html;
+        }
+
+        function noteClass(score, par) {
+            const d = score - par;
+            return d <= -2 ? 'eagle' : d === -1 ? 'birdie' : d === 0 ? '' : d === 1 ? 'bogey' : 'double';
+        }
+
+        function roundDetail(r, ps) {
+            const { par, strokeIndex } = Season.courseOf(season, r);
+            let g = '<div class="card-grid">';
+            g += '<div class="cg l">Hole</div>';
+            for (let i = 1; i <= 9; i++) g += `<div class="cg h">${i}</div>`;
+            g += '<div class="cg h t">OUT</div>';
+            for (let i = 10; i <= 18; i++) g += `<div class="cg h">${i}</div>`;
+            g += '<div class="cg h t">IN</div><div class="cg h t">TOT</div>';
+
+            g += '<div class="cg l p">Par</div>';
+            par.forEach((v, i) => { g += `<div class="cg p">${v}</div>`; if (i === 8) g += `<div class="cg p">${sum(par.slice(0, 9))}</div>`; });
+            g += `<div class="cg p">${sum(par.slice(9))}</div><div class="cg p">${sum(par)}</div>`;
+
+            g += '<div class="cg l p">Stroke index</div>';
+            strokeIndex.forEach((v, i) => { g += `<div class="cg p">${v}</div>`; if (i === 8) g += '<div class="cg p"></div>'; });
+            g += '<div class="cg p"></div><div class="cg p"></div>';
+
+            const meta = [];
+            ps.forEach(p => {
+                const x = pr(r, p);
+                if (!x) return;
+                const hs = holeScores(x);
+                g += `<div class="cg l">${p} <span class="muted tiny">(${x.handicap})</span></div>`;
+                hs.forEach((v, i) => {
+                    g += `<div class="cg s"><span class="n ${noteClass(v, par[i])}">${v}</span></div>`;
+                    if (i === 8) g += `<div class="cg t">${sum(hs.slice(0, 9))}</div>`;
+                });
+                g += `<div class="cg t">${sum(hs.slice(9))}</div><div class="cg t">${sum(hs)}</div>`;
+                const bits = [];
+                if (p === 'Becker' || p === 'Murph') bits.push(`CTPs ${x.ctps}`);
+                bits.push(`WAMs ${x.wams}`, `Snakes ${x.snakes}`);
+                meta.push(`<span><strong>${p}</strong> · hcp ${x.handicap} · ${bits.join(' · ')}</span>`);
+            });
+            g += '</div>';
+
+            return `<div class="detail-inner"><div class="table-wrap">${g}</div>
+                <div class="notation">
+                    <span><span class="n eagle">3</span>Eagle</span>
+                    <span><span class="n birdie">3</span>Birdie</span>
+                    <span><span class="n bogey">5</span>Bogey</span>
+                    <span><span class="n double">6</span>Double+</span>
+                    <span>${state.mode === 'net' ? 'Showing net scores (handicap strokes applied by stroke index).' : 'Showing gross scores.'}</span>
+                </div>
+                <div class="detail-meta">${meta.join('')}<span><strong>Team:</strong> ${teamText(r)}</span>
+                ${r.notes ? `<span><strong>Notes:</strong> ${r.notes}</span>` : ''}</div></div>`;
+        }
+
+        document.getElementById('view-rounds').addEventListener('click', e => {
+            const tr = e.target.closest('tr.round-row');
+            if (!tr) return;
+            const id = tr.dataset.round;
+            state.open.has(id) ? state.open.delete(id) : state.open.add(id);
+            render();
+        });
+
+        // ================================================
+        // BY PLAYER
+        // ================================================
+
+        function renderPlayers(rounds) {
+            const el = document.getElementById('view-players');
+            if (!rounds.length) {
+                el.innerHTML = emptyCard(season.rounds.length
+                    ? 'No rounds match these filters.'
+                    : 'Scoring trends, averages and stats for each player will build up here as the season goes.');
+                return;
+            }
+            const ps = selected();
+            const stats = ps.map(p => playerStats(p, rounds)).filter(s => s.n > 0);
+            const s = state.sort.players;
+            stats.sort((a, b) => s.key === 'player' ? cmp(a.player, b.player, s.dir) : cmp(a[s.key], b[s.key], s.dir));
+
+            const pct = v => v === null ? '–' : `${Math.round(v * 100)}%`;
+            const isGross = state.mode === 'gross';
+
+            let table = `<div class="card"><div class="card-header"><div>
+                <div class="eyebrow">${isGross ? 'Gross' : 'Net'} · click a column to sort</div>
+                <h3>Player Comparison</h3></div></div>
+                <div class="table-wrap"><table class="data"><thead><tr>
+                ${sortHeader('players', 'player', 'Player', 'left')}
+                ${sortHeader('players', 'n', 'Rds')}
+                ${sortHeader('players', 'avg', 'Avg')}
+                ${sortHeader('players', 'avgVsPar', 'vs Par')}
+                ${sortHeader('players', 'best', 'Best')}
+                ${sortHeader('players', 'worst', 'Worst')}
+                ${sortHeader('players', 'front', 'Front')}
+                ${sortHeader('players', 'back', 'Back')}
+                ${sortHeader('players', 'par3', 'Par 3s')}
+                ${sortHeader('players', 'par4', 'Par 4s')}
+                ${sortHeader('players', 'par5', 'Par 5s')}
+                ${sortHeader('players', 'parOrBetter', 'Par or better')}
+                ${sortHeader('players', 'doublePct', 'Double+')}
+                <th>Birdies</th><th>Eagles</th>
+                ${sortHeader('players', 'w', 'W–L–T')}
+                ${sortHeader('players', 'ctps', 'CTPs')}
+                <th>WAMs / Snakes</th>
+                </tr></thead><tbody>`;
+            stats.forEach(st => {
+                table += `<tr>
+                    <td><span class="who">${avatarHtml(st.player)}${st.player}</span></td>
+                    <td>${st.n}</td>
+                    <td class="score">${fmt1(st.avg)}</td>
+                    <td>${fmtVs1(st.avgVsPar)}</td>
+                    <td>${st.best}</td>
+                    <td>${st.worst}</td>
+                    <td>${fmt1(st.front)}</td>
+                    <td>${fmt1(st.back)}</td>
+                    <td>${fmtVs1(st.par3)}</td>
+                    <td>${fmtVs1(st.par4)}</td>
+                    <td>${fmtVs1(st.par5)}</td>
+                    <td>${pct(st.parOrBetter)}</td>
+                    <td>${pct(st.doublePct)}</td>
+                    <td>${st.mix.birdies}</td>
+                    <td>${st.mix.eagles}</td>
+                    <td>${st.w}–${st.l}–${st.t}</td>
+                    <td>${st.player === 'Becker' || st.player === 'Murph' ? st.ctps : '<span class="dash">—</span>'}</td>
+                    <td>${st.wams} / ${st.snakes}</td>
+                </tr>`;
+            });
+            table += `</tbody></table></div>
+                <div class="game-description tiny" style="padding-top: 12px;">Par 3s / 4s / 5s: average score vs par on those holes. Birdies, eagles and the scoring mix are always gross.</div></div>`;
+
+            const chart = `<div class="card"><div class="card-header"><div>
+                <div class="eyebrow">${isGross ? 'Gross score' : 'Net score vs par'} · hover for details</div>
+                <h3>Score by Round</h3></div></div>
+                <div class="chart-card">
+                    <div class="legend">${ps.map(p => `<span><i style="background:${PLAYER_INFO[p].color}"></i>${p}</span>`).join('')}</div>
+                    <div class="chart" id="trendChart"></div>
+                </div></div>`;
+
+            const mix = `<div class="card"><div class="card-header"><div>
+                <div class="eyebrow">Share of holes · gross</div>
+                <h3>Scoring Mix</h3></div></div>
+                <div class="chart-card" style="padding-bottom: 6px;">
+                    <div class="legend">${MIX.map(m => `<span><i class="box" style="background:${m.color}"></i>${m.label}</span>`).join('')}</div>
+                </div>
+                <div class="mix">${stats.map(st => {
+                    const total = sum(MIX.map(m => st.mix[m.key])) || 1;
+                    return `<div class="mix-row">
+                        <span class="who"><span class="sw" style="background:${PLAYER_INFO[st.player].color}"></span>${st.player}</span>
+                        <div class="mix-bar">${MIX.filter(m => st.mix[m.key] > 0).map(m => `
+                            <div style="flex:${st.mix[m.key]};background:${m.color}"
+                                 data-tip="${st.player}|${m.label}|${st.mix[m.key]} hole${st.mix[m.key] === 1 ? '' : 's'} (${Math.round(st.mix[m.key] / total * 100)}%)"></div>`).join('')}
+                        </div>
+                        <div class="mix-cap">${st.mix.eagles ? `${st.mix.eagles} eagle${st.mix.eagles > 1 ? 's' : ''} · ` : ''}${st.mix.birdies} birdies · ${Math.round(st.parOrBetter * 100)}% par or better · ${Math.round(st.doublePct * 100)}% double+</div>
+                        </div>`;
+                }).join('')}</div></div>`;
+
+            el.innerHTML = `<div class="two-col">${chart}${mix}</div><div style="height:18px"></div>${table}`;
+            drawTrend(rounds, ps);
+        }
+
+        // ---------- Trend chart (SVG line chart, one line per player) ----------
+        function drawTrend(rounds, ps) {
+            const host = document.getElementById('trendChart');
+            if (!host) return;
+            const W = host.clientWidth || 600, H = 260;
+            const m = { l: 40, r: 78, t: 12, b: 28 };
+            const iw = W - m.l - m.r, ih = H - m.t - m.b;
+            const isGross = state.mode === 'gross';
+
+            const series = ps.map(p => ({
+                p,
+                pts: rounds.map((r, i) => { const x = pr(r, p); return x ? { i, v: isGross ? x.grossTotal : x.netVsPar, r } : null; })
+            }));
+            const vals = series.flatMap(s => s.pts.filter(Boolean).map(d => d.v));
+            if (!vals.length) { host.innerHTML = ''; return; }
+
+            let lo = Math.min(...vals), hi = Math.max(...vals);
+            if (lo === hi) { lo -= 2; hi += 2; }
+            const span = hi - lo;
+            const step = span <= 8 ? 2 : span <= 20 ? 5 : 10;
+            lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+
+            const n = rounds.length;
+            const x = i => m.l + (n === 1 ? iw / 2 : (i / (n - 1)) * iw);
+            const y = v => m.t + ih - ((v - lo) / (hi - lo)) * ih;
+
+            let svg = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Score by round for each player">`;
+            svg += '<g class="grid axis">';
+            for (let v = lo; v <= hi; v += step) {
+                svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/>`;
+                svg += `<text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${isGross ? v : formatVsPar(v)}</text>`;
+            }
+            const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(iw / 70))));
+            rounds.forEach((r, i) => {
+                if (i % every === 0 || i === n - 1) {
+                    svg += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${formatDate(r.date)}</text>`;
+                }
+            });
+            svg += '</g>';
+
+            svg += '<line id="crosshair" y1="' + m.t + '" y2="' + (m.t + ih) + '" stroke="#14231b" stroke-opacity="0.25" stroke-width="1" style="display:none"/>';
+
+            // Lines (break where a player missed a round)
+            series.forEach(s => {
+                const c = PLAYER_INFO[s.p].color;
+                let d = '', pen = false;
+                s.pts.forEach(pt => {
+                    if (!pt) { pen = false; return; }
+                    d += `${pen ? 'L' : 'M'}${x(pt.i)},${y(pt.v)}`;
+                    pen = true;
+                });
+                svg += `<path d="${d}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+            });
+            // Markers with a surface ring
+            series.forEach(s => {
+                const c = PLAYER_INFO[s.p].color;
+                s.pts.filter(Boolean).forEach(pt => {
+                    svg += `<circle class="mk" data-i="${pt.i}" cx="${x(pt.i)}" cy="${y(pt.v)}" r="4" fill="${c}" stroke="#fffdf8" stroke-width="2"/>`;
+                });
+            });
+
+            // Direct labels at each line's last point, nudged apart so they never overlap
+            const labels = series.map(s => {
+                const last = [...s.pts].reverse().find(Boolean);
+                return last ? { p: s.p, y: y(last.v), x: x(last.i) } : null;
+            }).filter(Boolean).sort((a, b) => a.y - b.y);
+            for (let k = 1; k < labels.length; k++) {
+                if (labels[k].y - labels[k - 1].y < 14) labels[k].y = labels[k - 1].y + 14;
+            }
+            labels.forEach(l => {
+                svg += `<text class="dlabel" x="${W - m.r + 10}" y="${l.y + 4}">${l.p}</text>`;
+            });
+
+            svg += `<rect id="hit" x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent"/>`;
+            svg += '</svg>';
+            host.innerHTML = svg;
+
+            const hit = host.querySelector('#hit');
+            const cross = host.querySelector('#crosshair');
+            const tip = document.getElementById('tooltip');
+            const svgEl = host.querySelector('svg');
+
+            function nearest(evt) {
+                const rect = svgEl.getBoundingClientRect();
+                const px = (evt.clientX - rect.left) * (W / rect.width);
+                if (n === 1) return 0;
+                return Math.max(0, Math.min(n - 1, Math.round(((px - m.l) / iw) * (n - 1))));
+            }
+
+            function show(evt) {
+                const i = nearest(evt);
+                cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i));
+                cross.style.display = '';
+                host.querySelectorAll('.mk').forEach(c => c.setAttribute('r', +c.dataset.i === i ? 6 : 4));
+                const rows = series.map(s => ({ p: s.p, pt: s.pts[i] })).filter(o => o.pt)
+                    .sort((a, b) => a.pt.v - b.pt.v)
+                    .map(o => `<div class="tt-row"><span><i style="background:${PLAYER_INFO[o.p].color}"></i>${o.p}</span><span>${isGross ? o.pt.v : formatVsPar(o.pt.v)}</span></div>`).join('');
+                tip.innerHTML = `<div class="tt-title">${formatDate(rounds[i].date, { weekday: 'short', month: 'short', day: 'numeric' })}</div>${rows}`;
+                placeTip(evt);
+            }
+
+            function hide() {
+                cross.style.display = 'none';
+                host.querySelectorAll('.mk').forEach(c => c.setAttribute('r', 4));
+                tip.classList.remove('show');
+            }
+
+            hit.addEventListener('mousemove', show);
+            hit.addEventListener('touchstart', e => show(e.touches[0]), { passive: true });
+            hit.addEventListener('mouseleave', hide);
+        }
+
+        function placeTip(evt) {
+            const tip = document.getElementById('tooltip');
+            tip.classList.add('show');
+            const w = tip.offsetWidth, h = tip.offsetHeight;
+            let left = evt.clientX + 14, top = evt.clientY - h - 10;
+            if (left + w > window.innerWidth - 8) left = evt.clientX - w - 14;
+            if (top < 8) top = evt.clientY + 16;
+            tip.style.left = left + 'px';
+            tip.style.top = top + 'px';
+        }
+
+        // Hover tooltips for the scoring mix bars
+        document.addEventListener('mousemove', e => {
+            const seg = e.target.closest('[data-tip]');
+            const tip = document.getElementById('tooltip');
+            if (!seg) {
+                if (!e.target.closest('#trendChart')) tip.classList.remove('show');
+                return;
+            }
+            const [p, label, val] = seg.dataset.tip.split('|');
+            tip.innerHTML = `<div class="tt-title">${p}</div><div class="tt-row"><span>${label}</span><span>${val}</span></div>`;
+            placeTip(e);
+        });
+
+        // ================================================
+        // BY HOLE
+        // ================================================
+
+        function renderHoles(rounds) {
+            const el = document.getElementById('view-holes');
+            if (!rounds.length) {
+                el.innerHTML = emptyCard(season.rounds.length
+                    ? 'No rounds match these filters.'
+                    : 'Hole-by-hole averages, the hardest and easiest holes, and birdie counts will show up here.');
+                return;
+            }
+            const ps = selected();
+            const santa = rounds.filter(r => r.course === season.course.name);
+            const base = season.course;
+            if (!santa.length) { el.innerHTML = emptyCard('No Santa Ana rounds match these filters.'); return; }
+
+            const rows = base.par.map((par, i) => {
+                const per = {};
+                const all = [];
+                let birdies = 0, best = null;
+                ps.forEach(p => {
+                    const vals = santa.map(r => pr(r, p)).filter(Boolean).map(x => {
+                        const g = x.gross[i];
+                        if (g - par <= -1) birdies++;
+                        return holeScores(x)[i];
+                    });
+                    per[p] = avg(vals);
+                    all.push(...vals);
+                    vals.forEach(v => { best = best === null ? v : Math.min(best, v); });
+                });
+                const fieldAvg = avg(all);
+                return { hole: i + 1, par, si: base.strokeIndex[i], per, field: fieldAvg, vsPar: fieldAvg === null ? null : fieldAvg - par, birdies, best };
+            });
+
+            const s = state.sort.holes;
+            const sorted = [...rows].sort((a, b) => {
+                if (ps.includes(s.key)) return cmp(a.per[s.key] - a.par, b.per[s.key] - b.par, s.dir);
+                return cmp(a[s.key], b[s.key], s.dir);
+            });
+
+            const withData = rows.filter(r => r.vsPar !== null);
+            const hardest = withData.reduce((a, b) => b.vsPar > a.vsPar ? b : a, withData[0]);
+            const easiest = withData.reduce((a, b) => b.vsPar < a.vsPar ? b : a, withData[0]);
+
+            // Diverging tint: blue under par, orange over par, neutral at par
+            const tint = d => {
+                if (d === null) return '';
+                const a = Math.min(Math.abs(d) / 1.5, 1) * 0.45;
+                return d < 0 ? `background: rgba(37,125,224,${a.toFixed(2)})` : `background: rgba(244,114,48,${a.toFixed(2)})`;
+            };
+
+            let html = `<div class="card"><div class="card-header"><div>
+                <div class="eyebrow">Santa Ana · ${state.mode === 'gross' ? 'gross' : 'net'} average per hole · click a column to sort</div>
+                <h3>Hole by Hole</h3></div></div>
+                <div class="game-description">
+                    Hardest for this group: <span class="hard">#${hardest.hole}</span> (${fmtVs1(hardest.vsPar)} vs par).
+                    Easiest: <span class="hard">#${easiest.hole}</span> (${fmtVs1(easiest.vsPar)}).
+                    Blue = under par on average, orange = over.
+                </div>
+                <div class="table-wrap"><table class="data"><thead><tr>
+                ${sortHeader('holes', 'hole', 'Hole', 'left')}
+                ${sortHeader('holes', 'par', 'Par')}
+                ${sortHeader('holes', 'si', 'Index')}
+                ${ps.map(p => sortHeader('holes', p, p)).join('')}
+                ${sortHeader('holes', 'vsPar', 'Field vs par')}
+                ${sortHeader('holes', 'best', 'Best')}
+                ${sortHeader('holes', 'birdies', 'Birdies')}
+                </tr></thead><tbody>`;
+            sorted.forEach(r => {
+                html += `<tr>
+                    <td><strong>#${r.hole}</strong></td>
+                    <td>${r.par}</td>
+                    <td class="muted">${r.si}</td>
+                    ${ps.map(p => {
+                        const v = r.per[p];
+                        return `<td style="${tint(v === null ? null : v - r.par)}">${fmt1(v)}</td>`;
+                    }).join('')}
+                    <td class="score" style="${tint(r.vsPar)}">${fmtVs1(r.vsPar)}</td>
+                    <td>${r.best === null ? '–' : r.best}</td>
+                    <td>${r.birdies}</td>
+                </tr>`;
+            });
+            html += '</tbody></table></div></div>';
+            el.innerHTML = html;
+        }
+
+        // ================================================
+        // RENDER
+        // ================================================
+
+        function render() {
+            const rounds = filteredRounds();
+            const c = rounds.length;
+            document.getElementById('roundCount').textContent = `${c} round${c === 1 ? '' : 's'}`;
+            renderKpis(rounds);
+            ['rounds', 'players', 'holes'].forEach(v => {
+                document.getElementById('view-' + v).hidden = state.view !== v;
+            });
+            if (state.view === 'rounds') renderRounds(rounds);
+            if (state.view === 'players') renderPlayers(rounds);
+            if (state.view === 'holes') renderHoles(rounds);
+            const last = season.rounds.length ? season.rounds[season.rounds.length - 1].date : null;
+            document.getElementById('lastUpdated').textContent = last
+                ? `Updated through the round on ${formatDate(last, { month: 'long', day: 'numeric', year: 'numeric' })}`
+                : 'The 2027 season hasn’t started yet.';
+        }
+
+        let resizeTimer;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => { if (state.view === 'players') render(); }, 150);
+        });
+
+        async function init() {
+            try {
+                season = await Season.load();
+            } catch (err) {
+                console.error('Could not load season data:', err);
+                season = { rounds: [], course: { par: [], strokeIndex: [] } };
+            }
+            buildFilters();
+            render();
+        }
+
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

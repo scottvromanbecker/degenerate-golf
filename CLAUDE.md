@@ -1,7 +1,13 @@
 # Degenerate Golf Games
 
-Static site (`index.html`, served from `main`) tracking a season-long set of golf bets
-between four players. Pushing to `main` publishes the live site.
+Static site tracking a season-long set of golf bets between four players.
+Pushing to `main` publishes the live site.
+
+- `index.html`: the leaderboard (bets, standings, money).
+- `stats.html`: Season Stats page (every round by date, by player, by hole, with filters and sorting).
+- `assets/season.js`: shared scoring logic used by both pages (net per hole, drop rule, per-round stats).
+- `assets/site.css`, `assets/avatars.js`: shared styles and player photos.
+- `data/rounds-2027.json`: the season's rounds. The only file that changes when a round is entered.
 
 ## Players
 
@@ -15,7 +21,9 @@ between four players. Pushing to `main` publishes the live site.
 ## Bets (stakes live in `STAKES` in `index.html`)
 
 - **Net Score**, $250, all four. Each round's net vs par (gross − handicap − par). Lowest season total wins.
-  Only rounds all four play together count.
+  Only rounds all four play together count. **Each player's worst round is dropped** (from the 2nd round on),
+  and **their worst two once 10 or more rounds have been played**. Drops apply only to this bet.
+  See `dropCount` in `assets/season.js`.
 - **WAMs & Snakes**, $125, all four. WAM = putt longer than the flagstick (+1), snake = 3-putt (−1). Highest total wins.
 - **Win / Loss Record**, $125, all four. Two-vs-two team result each round: winners get a W, losers an L, a tie gives all four a T.
   Best winning percentage wins (a tie counts as half a win).
@@ -63,6 +71,6 @@ The user sends a photo of the scorecard. Then:
    Ask about anything unclear or unreadable. Always ask which two players won the team match,
    as a multiple-choice question where the user picks the two winners, with a way to say it was a tie.
 4. Add the round to `data/rounds-2027.json`, check the page in a browser, then commit and push to `main`.
-5. Tell the user what changed in the standings and the money.
+5. Tell the user what changed in the standings and the money (including any Net Score drops).
 
 Rounds sent as practice don't go into the season data.
