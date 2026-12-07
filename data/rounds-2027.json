@@ -1,0 +1,15 @@
+{
+  "season": 2027,
+  "players": {
+    "Becker":   { "fullName": "Scott Becker",    "cardLetter": "B" },
+    "Murph":    { "fullName": "Jonathan Murphy", "cardLetter": "M" },
+    "Higgins":  { "fullName": "Colin Higgins",   "cardLetter": "C" },
+    "Arguello": { "fullName": "Bryan Arguello",  "cardLetter": "A" }
+  },
+  "course": {
+    "name": "Santa Ana Country Club",
+    "par":         [4, 4, 4, 3, 5, 4, 4, 5, 3, 4, 5, 3, 4, 3, 5, 4, 3, 5],
+    "strokeIndex": [9, 15, 1, 17, 3, 7, 13, 5, 11, 2, 6, 18, 4, 14, 8, 12, 16, 10]
+  },
+  "rounds": []
+}

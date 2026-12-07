@@ -717,9 +717,9 @@
         };
 
         // ================================================
-        // 2027 SEASON DATA
-        // Everything starts at zero. These are the numbers
-        // the new data entry / tracking method will fill in.
+        // 2027 SEASON TOTALS
+        // Calculated from data/rounds-2027.json when the page loads.
+        // Edit that file, not these numbers.
         // ================================================
 
         const PLAYERS = ['Becker', 'Murph', 'Higgins', 'Arguello'];
@@ -1082,7 +1082,7 @@
                 el.textContent = 'The 2027 season hasn’t started yet. Scores will show up here once rounds are entered.';
                 return;
             }
-            el.textContent = `Updated ${lastUpdated.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} at ${lastUpdated.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+            el.textContent = `Updated through the round on ${lastUpdated.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}`;
         }
 
         function renderAll() {
@@ -1096,7 +1096,105 @@
             renderTimestamp();
         }
 
-        document.addEventListener('DOMContentLoaded', renderAll);
+        // ================================================
+        // LOAD ROUNDS AND CALCULATE SEASON TOTALS
+        // ================================================
+
+        const DATA_URL = 'data/rounds-2027.json';
+
+        // Handicap strokes a player gets on a hole: full handicap,
+        // allocated to the hardest holes first by stroke index
+        function strokesOnHole(handicap, strokeIndex) {
+            if (handicap >= 0) {
+                return Math.floor(handicap / 18) + (strokeIndex <= handicap % 18 ? 1 : 0);
+            }
+            // Plus handicap: gives strokes back on the easiest holes
+            return strokeIndex > 18 + Math.max(handicap, -18) ? -1 : 0;
+        }
+
+        function applySeason(season) {
+            const course = season.course;
+            const parTotal = sum(course.par);
+
+            PLAYERS.forEach(p => {
+                netScoreData[p] = 0; wamsData[p] = 0;
+                recordData[p] = { w: 0, l: 0, t: 0 };
+                birdiesData[p] = 0; eaglesData[p] = 0;
+            });
+            H2H.forEach(p => {
+                ctpData[p] = 0;
+                best18Data[p] = { holes: Array(18).fill(0) };
+                holeBattleData[p] = { totals: Array(18).fill(0) };
+            });
+            holeBattleRounds = 0;
+
+            const rounds = (season.rounds || []).filter(r => r.counts !== false);
+
+            rounds.forEach(round => {
+                const scores = round.players || {};
+                const allFour = PLAYERS.every(p => scores[p]);
+                const net = {};
+
+                Object.entries(scores).forEach(([p, s]) => {
+                    if (!PLAYERS.includes(p)) return;
+                    net[p] = s.gross.map((g, i) => g - strokesOnHole(s.handicap, course.strokeIndex[i]));
+
+                    // Net Score pot: net vs par, only rounds all four play
+                    if (allFour) netScoreData[p] += sum(s.gross) - s.handicap - parTotal;
+
+                    wamsData[p] += (s.wams || 0) - (s.snakes || 0);
+
+                    s.gross.forEach((g, i) => {
+                        const diff = g - course.par[i];
+                        if (diff === -1) birdiesData[p]++;
+                        else if (diff <= -2) eaglesData[p]++;
+                    });
+
+                    if (H2H.includes(p)) ctpData[p] += s.ctps || 0;
+                });
+
+                // Win / Loss: two winners, two losers, or a tie for all four
+                const result = round.teamResult;
+                if (result && allFour) {
+                    if (result.tie) {
+                        PLAYERS.forEach(p => recordData[p].t++);
+                    } else if (Array.isArray(result.winners)) {
+                        PLAYERS.forEach(p => {
+                            if (result.winners.includes(p)) recordData[p].w++;
+                            else recordData[p].l++;
+                        });
+                    }
+                }
+
+                // Best 18 and the hole battle: Santa Ana rounds with both Becker and Murph
+                if (round.course === course.name && net.Becker && net.Murph) {
+                    holeBattleRounds++;
+                    H2H.forEach(p => {
+                        net[p].forEach((n, i) => {
+                            holeBattleData[p].totals[i] += n;
+                            const best = best18Data[p].holes[i];
+                            best18Data[p].holes[i] = best === 0 ? n : Math.min(best, n);
+                        });
+                    });
+                }
+            });
+
+            const dates = rounds.map(r => r.date).filter(Boolean).sort();
+            lastUpdated = dates.length ? new Date(dates[dates.length - 1] + 'T12:00:00') : null;
+        }
+
+        async function init() {
+            try {
+                const res = await fetch(DATA_URL, { cache: 'no-store' });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                applySeason(await res.json());
+            } catch (err) {
+                console.error('Could not load season data:', err);
+            }
+            renderAll();
+        }
+
+        document.addEventListener('DOMContentLoaded', init);
     </script>
 </body>
 </html>
