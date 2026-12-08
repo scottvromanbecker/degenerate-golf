@@ -217,6 +217,22 @@
         .n.bogey { border-radius: 3px; box-shadow: 0 0 0 1.5px var(--ink); }
         .n.double { border-radius: 3px; box-shadow: 0 0 0 1.5px var(--ink), 0 0 0 3px #fff, 0 0 0 4.5px var(--ink); }
 
+        .cg.gl { color: var(--muted); font-weight: 600; }
+        .cg.gr { font-size: 0.66rem; font-weight: 700; color: var(--green-900); line-height: 1.25; padding: 4px 0; }
+        .cg.s { position: relative; }
+        .x3 { position: absolute; top: 1px; right: 3px; font-size: 0.6rem; font-weight: 800; color: var(--loss); }
+        .x3.inline { position: static; margin-right: 4px; font-size: 0.75rem; }
+        .circ { display: inline-flex; width: 15px; height: 15px; align-items: center; justify-content: center; border-radius: 50%; box-shadow: 0 0 0 1.2px var(--green-900); }
+
+        .money-box { margin-top: 16px; padding: 14px 14px 6px; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; }
+        .money-title { font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: 1.05rem; color: var(--green-900); margin-bottom: 4px; }
+        .money-table td, .money-table th { padding: 7px 9px; }
+        .m-up { color: var(--win); font-weight: 700; }
+        .m-down { color: var(--loss); font-weight: 700; }
+        .game-notes { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 10px 2px 8px; font-size: 0.74rem; }
+        .game-notes dt { font-weight: 700; color: var(--ink); }
+        .game-notes dd { color: var(--muted); }
+
         .detail-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 0; font-size: 0.76rem; color: var(--muted); }
         .detail-meta strong { color: var(--ink); }
 
@@ -309,6 +325,7 @@
                 <button data-view="rounds" class="on">By Round</button>
                 <button data-view="players">By Player</button>
                 <button data-view="holes">By Hole</button>
+                <button data-view="money">Money</button>
             </div>
             <div class="chips" id="playerChips"></div>
             <div class="seg" id="modeSeg">
@@ -324,6 +341,7 @@
         <section id="view-rounds"></section>
         <section id="view-players" hidden></section>
         <section id="view-holes" hidden></section>
+        <section id="view-money" hidden></section>
 
         <div class="last-updated" id="lastUpdated"></div>
     </main>
@@ -398,7 +416,7 @@
         }
 
         function teamText(round) {
-            const t = round.teamResult;
+            const t = Season.teamResult(season, round);
             if (!t) return '<span class="dash">—</span>';
             if (t.tie) return 'Tie';
             return (t.winners || []).join(' & ');
@@ -421,9 +439,10 @@
                 ctps += x.ctps; wams += x.wams; snakes += x.snakes;
             });
             rounds.forEach(r => {
-                if (!Season.allFour(r) || !r.teamResult) return;
-                if (r.teamResult.tie) t++;
-                else if ((r.teamResult.winners || []).includes(p)) w++;
+                const tr = Season.teamResult(season, r);
+                if (!Season.allFour(r) || !tr) return;
+                if (tr.tie) t++;
+                else if ((tr.winners || []).includes(p)) w++;
                 else l++;
             });
             const holes = rs.length * 18;
@@ -626,17 +645,73 @@
                 const x = pr(r, p);
                 if (!x) return;
                 const hs = holeScores(x);
+                const tp = r.players[p].threePutts || [];
                 g += `<div class="cg l">${p} <span class="muted tiny">(${x.handicap})</span></div>`;
                 hs.forEach((v, i) => {
-                    g += `<div class="cg s"><span class="n ${noteClass(v, par[i])}">${v}</span></div>`;
+                    const x3 = tp.includes(i + 1) ? '<span class="x3" title="3-putt">✕</span>' : '';
+                    g += `<div class="cg s">${x3}<span class="n ${noteClass(v, par[i])}">${v}</span></div>`;
                     if (i === 8) g += `<div class="cg t">${sum(hs.slice(0, 9))}</div>`;
                 });
                 g += `<div class="cg t">${sum(hs.slice(9))}</div><div class="cg t">${sum(hs)}</div>`;
                 const bits = [];
                 if (p === 'Becker' || p === 'Murph') bits.push(`CTPs ${x.ctps}`);
-                bits.push(`WAMs ${x.wams}`, `Snakes ${x.snakes}`);
+                bits.push(`WAMs ${x.wams}`, `3-putts ${x.snakes}`);
                 meta.push(`<span><strong>${p}</strong> · hcp ${x.handicap} · ${bits.join(' · ')}</span>`);
             });
+
+            // Game rows, worked out from the scores and marks (compare with the card)
+            const day = Season.roundMoney(season, r);
+            const G = day.games;
+            const row = (label, cellFn, cls = '') => {
+                let h = `<div class="cg l gl">${label}</div>`;
+                for (let i = 0; i < 18; i++) {
+                    h += `<div class="cg gr ${cls}">${cellFn(i) || ''}</div>`;
+                    if (i === 8) h += '<div class="cg gr"></div>';
+                }
+                return h + '<div class="cg gr"></div><div class="cg gr"></div>';
+            };
+            const st = v => v === 0 ? 'AS' : v > 0 ? `+${v}` : `−${Math.abs(v)}`;
+            const ini = p => INITIAL[p];
+
+            if (G.belAir) {
+                const b = G.belAir;
+                const flip = !b.teamA.includes('Becker') && b.teamB.includes('Becker');
+                const mine = flip ? b.teamB : b.teamA;
+                g += row(`Team <span class="muted tiny">${mine.map(ini).join('')}</span>`, i => {
+                    const parts = b.bets.filter(x => i + 1 >= x.start && i + 1 <= x.end)
+                        .map(x => st((flip ? -1 : 1) * x.statuses[i + 1 - x.start]));
+                    return parts.join('<br>');
+                });
+            }
+            if (G.nassau) {
+                const nz = G.nassau;
+                g += row('M <span class="muted tiny">Nassau</span>', i => {
+                    const bets = i < 9 ? nz.front : nz.back;
+                    const base = i < 9 ? 0 : 9;
+                    return bets.filter(x => i + 1 >= x.start)
+                        .map(x => st(x.statuses[i - (x.start - 1)])).join('<br>');
+                });
+            }
+            if (G.ctp) {
+                const byHole = Object.fromEntries(G.ctp.holes.map(h => [h.hole - 1, h]));
+                g += row('Par 3 CTP', i => {
+                    const h = byHole[i];
+                    if (!h) return '';
+                    const marks = (r.par3[String(i + 1)] || []).map(ini).join(' ');
+                    return marks || '<span class="muted">—</span>';
+                });
+            }
+            if (r.wams && r.wams.length) {
+                const byHole = {};
+                r.wams.forEach(w => { byHole[w.hole - 1] = w; });
+                g += row('WAMs', i => {
+                    const w = byHole[i];
+                    if (!w) return '';
+                    const holder = w.holder || w.players[w.players.length - 1];
+                    return w.players.map(p => w.players.length > 1 && p === holder
+                        ? `<span class="circ">${ini(p)}</span>` : ini(p)).join(' ');
+                });
+            }
             g += '</div>';
 
             return `<div class="detail-inner"><div class="table-wrap">${g}</div>
@@ -645,10 +720,94 @@
                     <span><span class="n birdie">3</span>Birdie</span>
                     <span><span class="n bogey">5</span>Bogey</span>
                     <span><span class="n double">6</span>Double+</span>
-                    <span>${state.mode === 'net' ? 'Showing net scores (handicap strokes applied by stroke index).' : 'Showing gross scores.'}</span>
+                    <span><span class="x3 inline">✕</span>3-putt</span>
+                    <span>${state.mode === 'net' ? 'Showing net scores (full handicap by stroke index).' : 'Showing gross scores.'}
+                    Team and M rows are worked out from the scores, off the low man.</span>
                 </div>
-                <div class="detail-meta">${meta.join('')}<span><strong>Team:</strong> ${teamText(r)}</span>
-                ${r.notes ? `<span><strong>Notes:</strong> ${r.notes}</span>` : ''}</div></div>`;
+                <div class="detail-meta">${meta.join('')}<span><strong>Team match:</strong> ${teamText(r)}</span>
+                ${r.notes ? `<span><strong>Notes:</strong> ${r.notes}</span>` : ''}</div>
+                ${moneyBreakdown(r, day)}</div>`;
+        }
+
+        const INITIAL = { Becker: 'B', Murph: 'M', Higgins: 'C', Arguello: 'A' };
+
+        function moneyCell(v) {
+            if (!v) return '<span class="dash">—</span>';
+            return `<span class="${v > 0 ? 'm-up' : 'm-down'}">${v > 0 ? '+' : '−'}$${Math.abs(v)}</span>`;
+        }
+
+        function gameNotes(r, G) {
+            const notes = [];
+            const pp = (n) => `$${n}`;
+            if (G.ctp) {
+                const bits = G.ctp.holes.map(h => {
+                    if (!h.winner) return `#${h.hole} nobody on, rolls`;
+                    const roll = h.carriedFrom.length ? ` (incl. #${h.carriedFrom.join(', #')})` : '';
+                    const side = h.side && h.side !== h.winner ? `; ${h.side} wins the Becker–Murph CTP` : '';
+                    return `#${h.hole} ${h.winner} ${pp(h.value)}/man${roll}${side}`;
+                });
+                if (G.ctp.lostCarry) bits.push('last par 3 unclaimed, bet goes away');
+                notes.push(['Par 3 CTPs', bits.join(' · ')]);
+                G.ctp.issues.forEach(x => notes.push(['Check', x]));
+            }
+            [['snakeFront', 'Snake (front)'], ['snakeBack', 'Snake (back)']].forEach(([k, label]) => {
+                const sn = G[k];
+                if (!sn) return;
+                if (!sn.holders.length) { notes.push([label, 'No 3-putts, nothing paid']); return; }
+                const last = sn.events[sn.events.length - 1];
+                const who = sn.holders.join(' & ');
+                const each = sn.holders.length === 4 ? 'all four share it, nothing paid'
+                    : `pot ${pp(sn.pot)}, ${who} hold${sn.holders.length > 1 ? '' : 's'} it from #${last.hole}`;
+                notes.push([label, `${sn.events.length} 3-putt hole${sn.events.length > 1 ? 's' : ''} · ${each}`]);
+            });
+            if (G.wam) {
+                const w = G.wam;
+                notes.push(['WAM', w.holder
+                    ? `${w.events.length} WAM hole${w.events.length > 1 ? 's' : ''}, pot ${pp(w.pot)} · ${w.holder} holds it from #${w.events[w.events.length - 1].hole} and collects ${pp(w.pot)} from each`
+                    : 'No WAMs']);
+            }
+            if (G.belAir) {
+                const b = G.belAir;
+                const t = x => x.map(p => p).join(' & ');
+                const bits = b.bets.map((x, k) => {
+                    const range = k === 0 ? 'Main' : `${pp(x.stake)} bet #${x.start}–${x.end}`;
+                    const res = x.winners ? `${t(x.winners)} win ${Math.abs(x.status)} up` : 'halved';
+                    const co = x.closedOut ? `, closed out on #${x.end}` : '';
+                    return `${range}: ${res}${co}${x.winners ? ` (${pp(x.stake)}/man)` : ''}`;
+                });
+                notes.push(['Bel-Air', `${t(b.teamA)} vs ${t(b.teamB)} · ${bits.join(' · ')}`]);
+            }
+            if (G.nassau) {
+                const nz = G.nassau;
+                const desc = (bets, label) => bets.map((x, k) => {
+                    const who = x.status > 0 ? `Becker ${x.status} up` : x.status < 0 ? `Murph ${-x.status} up` : 'halved';
+                    return `${k === 0 ? label : `press from #${x.start}`} ${who}`;
+                }).join(', ');
+                const ov = nz.overall.status > 0 ? `Becker ${nz.overall.status} up` : nz.overall.status < 0 ? `Murph ${-nz.overall.status} up` : 'halved';
+                notes.push(['Nassau', `Murph gets ${nz.strokes.Murph || 0}${nz.strokes.Becker ? `, Becker gets ${nz.strokes.Becker}` : ''} · ${desc(nz.front, 'Front')} · ${desc(nz.back, 'Back')} · Overall ${ov}`]);
+            }
+            if (G.side) {
+                notes.push(['Side bet', G.side.bets.map(b => `${b.winner} won ${pp(b.amount)} from ${b.loser}`).join(' · ')]);
+            }
+            return notes;
+        }
+
+        function moneyBreakdown(r, day) {
+            const G = day.games;
+            const keys = Object.keys(G);
+            if (!keys.length) return '';
+            const players = PLAYERS.filter(p => r.players[p]);
+            let t = `<div class="money-box"><div class="money-title">Money this round</div>
+                <div class="table-wrap"><table class="data money-table"><thead><tr><th class="left">Player</th>
+                ${keys.map(k => `<th>${Season.GAME_LABELS[k]}</th>`).join('')}<th>Total</th></tr></thead><tbody>`;
+            players.forEach(p => {
+                t += `<tr><td><span class="who"><span class="sw" style="background:${PLAYER_INFO[p].color}"></span>${p}</span></td>
+                    ${keys.map(k => `<td>${moneyCell(G[k].money[p])}</td>`).join('')}
+                    <td class="score">${moneyCell(day.totals[p])}</td></tr>`;
+            });
+            t += '</tbody></table></div><dl class="game-notes">';
+            gameNotes(r, G).forEach(([k, v]) => { t += `<dt>${k}</dt><dd>${v}</dd>`; });
+            return t + '</dl></div>';
         }
 
         document.getElementById('view-rounds').addEventListener('click', e => {
@@ -980,6 +1139,58 @@
         }
 
         // ================================================
+        // MONEY (round games, paid out after each round)
+        // ================================================
+
+        function renderMoney(rounds) {
+            const el = document.getElementById('view-money');
+            const days = rounds.map(r => ({ r, day: Season.roundMoney(season, r) }))
+                .filter(d => Object.keys(d.day.games).length);
+            if (!days.length) {
+                el.innerHTML = emptyCard(season.rounds.length
+                    ? 'No round games match these filters.'
+                    : 'Every round’s CTPs, Snakes, WAM, Bel-Air, Nassau and side bets will be tallied here.');
+                return;
+            }
+            const ps = selected();
+            const running = Object.fromEntries(PLAYERS.map(p => [p, 0]));
+            const byGame = Object.fromEntries(PLAYERS.map(p => [p, {}]));
+            const gameKeys = Object.keys(Season.GAME_LABELS);
+
+            const rowsAsc = days.map(({ r, day }) => {
+                PLAYERS.forEach(p => {
+                    running[p] += day.totals[p];
+                    Object.entries(day.games).forEach(([k, g]) => { byGame[p][k] = (byGame[p][k] || 0) + g.money[p]; });
+                });
+                return { r, day, cum: { ...running } };
+            });
+            const used = gameKeys.filter(k => PLAYERS.some(p => byGame[p][k] !== undefined));
+
+            let html = `<div class="card"><div class="card-header"><div>
+                <div class="eyebrow">Season to date · by game</div><h3>Daily Money Totals</h3></div></div>
+                <div class="table-wrap"><table class="data"><thead><tr><th class="left">Player</th>
+                ${used.map(k => `<th>${Season.GAME_LABELS[k]}</th>`).join('')}<th>Total</th></tr></thead><tbody>`;
+            ps.forEach(p => {
+                html += `<tr><td><span class="who">${avatarHtml(p)}${p}</span></td>
+                    ${used.map(k => `<td>${moneyCell(byGame[p][k] || 0)}</td>`).join('')}
+                    <td class="score">${moneyCell(running[p])}</td></tr>`;
+            });
+            html += '</tbody></table></div></div><div style="height:18px"></div>';
+
+            html += `<div class="card"><div class="card-header"><div>
+                <div class="eyebrow">Each round's result · running total underneath · open a round in By Round for the full breakdown</div>
+                <h3>Round by Round</h3></div></div>
+                <div class="table-wrap"><table class="data"><thead><tr><th class="left">Date</th>
+                ${ps.map(p => `<th>${p}</th>`).join('')}</tr></thead><tbody>`;
+            [...rowsAsc].reverse().forEach(({ r, day, cum }) => {
+                html += `<tr><td><strong>${formatDate(r.date, { weekday: 'short', month: 'short', day: 'numeric' })}</strong></td>
+                    ${ps.map(p => `<td>${moneyCell(day.totals[p])}<div class="tiny muted">${cum[p] >= 0 ? '+' : '−'}$${Math.abs(cum[p])}</div></td>`).join('')}</tr>`;
+            });
+            html += '</tbody></table></div></div>';
+            el.innerHTML = html;
+        }
+
+        // ================================================
         // RENDER
         // ================================================
 
@@ -988,12 +1199,13 @@
             const c = rounds.length;
             document.getElementById('roundCount').textContent = `${c} round${c === 1 ? '' : 's'}`;
             renderKpis(rounds);
-            ['rounds', 'players', 'holes'].forEach(v => {
+            ['rounds', 'players', 'holes', 'money'].forEach(v => {
                 document.getElementById('view-' + v).hidden = state.view !== v;
             });
             if (state.view === 'rounds') renderRounds(rounds);
             if (state.view === 'players') renderPlayers(rounds);
             if (state.view === 'holes') renderHoles(rounds);
+            if (state.view === 'money') renderMoney(rounds);
             const last = season.rounds.length ? season.rounds[season.rounds.length - 1].date : null;
             document.getElementById('lastUpdated').textContent = last
                 ? `Updated through the round on ${formatDate(last, { month: 'long', day: 'numeric', year: 'numeric' })}`

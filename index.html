@@ -51,6 +51,27 @@
 
         .money-card .breakdown { font-size: 0.7rem; line-height: 1.45; color: rgba(255, 255, 255, 0.6); }
 
+        .h2-tag {
+            display: inline-block;
+            vertical-align: middle;
+            margin-left: 6px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: var(--gold);
+            color: var(--green-900);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .h2-tag.daily { background: transparent; color: var(--gold); border: 1px solid var(--gold); }
+
+        .money-card.daily { background: rgba(255, 255, 255, 0.04); }
+        .money-card.daily .player-avatar { width: 44px; height: 44px; }
+        .money-card .days { font-size: 0.7rem; color: rgba(255, 255, 255, 0.45); margin-top: 4px; }
+
         /* ---------- Cards ---------- */
         .games-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
 
@@ -279,10 +300,16 @@
     <main class="container">
         <!-- Money Summary -->
         <div class="section-title">
-            <h2>The Money</h2>
+            <h2>The Money <span class="h2-tag">Year-Long</span></h2>
             <div class="hint">If the season ended today</div>
         </div>
         <div class="money-banner" id="moneySummary"></div>
+
+        <div class="section-title">
+            <h2>The Money <span class="h2-tag daily">Daily</span></h2>
+            <div class="hint">Round games, paid out after each round · season to date</div>
+        </div>
+        <div class="money-banner" id="dailyMoney"></div>
 
         <!-- Season-long pots: all four players -->
         <div class="section-title">
@@ -334,7 +361,7 @@
                     <span class="stake" id="stakeRecord"></span>
                 </div>
                 <div class="game-description">
-                    Two-vs-two team result each round. Best winning percentage at year end wins; a tie counts as half a win.
+                    Decided by each round's Bel-Air main match. Best winning percentage at year end wins; a halved match counts as half a win.
                 </div>
                 <div class="card-body">
                     <div id="recordLeaderboard"></div>
@@ -470,6 +497,10 @@
         let birdiesData = zeros();
         let eaglesData = zeros();
         let lastUpdated = null;
+        let dailyTotals = zeros();
+        let dailyByGame = Object.fromEntries(PLAYERS.map(p => [p, {}]));
+        let dailyRounds = zeros();
+        let dailyBest = Object.fromEntries(PLAYERS.map(p => [p, null]));
 
         function applySeason(season) {
             netStandings = Season.netScoreStandings(season);
@@ -487,7 +518,22 @@
                     if (H2H.includes(p)) ctpData[p] += pr[p].ctps;
                 });
 
-                const result = round.teamResult;
+                const result = Season.teamResult(season, round);
+
+                const day = Season.roundMoney(season, round);
+                if (Object.keys(day.games).length) {
+                    PLAYERS.forEach(p => {
+                        if (!round.players[p]) return;
+                        dailyTotals[p] += day.totals[p];
+                        dailyRounds[p]++;
+                        if (dailyBest[p] === null || day.totals[p] > dailyBest[p].amount) {
+                            dailyBest[p] = { amount: day.totals[p], date: round.date };
+                        }
+                        Object.entries(day.games).forEach(([k, g]) => {
+                            dailyByGame[p][k] = (dailyByGame[p][k] || 0) + g.money[p];
+                        });
+                    });
+                }
                 if (result && all) {
                     if (result.tie) PLAYERS.forEach(p => recordData[p].t++);
                     else if (Array.isArray(result.winners)) {
@@ -625,6 +671,26 @@
                         <div class="player-name">${player}</div>
                         <div class="amount ${cls}">${net === 0 ? '$0' : money(net)}</div>
                         <div class="breakdown">${parts.length ? parts.join(' · ') : 'Nothing settled yet'}</div>
+                    </div>`;
+            }).join('');
+        }
+
+        function renderDailyMoney() {
+            const short = { ctp: 'CTPs', snakeFront: 'Snake F', snakeBack: 'Snake B', wam: 'WAM', belAir: 'Bel-Air', nassau: 'Nassau', side: 'Side bet' };
+            document.getElementById('dailyMoney').innerHTML = PLAYERS.map(p => {
+                const net = dailyTotals[p];
+                const parts = Object.entries(dailyByGame[p])
+                    .filter(([, v]) => v !== 0)
+                    .map(([k, v]) => `${short[k] || k} ${money(v)}`);
+                const cls = net > 0 ? 'positive' : net < 0 ? 'negative' : 'even';
+                const best = dailyBest[p];
+                return `
+                    <div class="money-card daily">
+                        ${getAvatarHtml(p)}
+                        <div class="player-name">${p}</div>
+                        <div class="amount ${cls}">${net === 0 ? '$0' : money(net)}</div>
+                        <div class="breakdown">${parts.length ? parts.join(' · ') : 'No rounds yet'}</div>
+                        ${dailyRounds[p] ? `<div class="days">${dailyRounds[p]} round${dailyRounds[p] > 1 ? 's' : ''}${best ? ` · best day ${money(best.amount)}` : ''}</div>` : ''}
                     </div>`;
             }).join('');
         }
@@ -813,6 +879,7 @@
         function renderAll() {
             renderStakes();
             renderMoneySummary();
+            renderDailyMoney();
             renderPots();
             renderJustForFun();
             renderHeadToHead();
