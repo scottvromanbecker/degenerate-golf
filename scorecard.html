@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>How to Mark the Scorecard · Degenerate Golf Games</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=Caveat:wght@500;700&family=Cormorant+Garamond:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/site.css">
+    <style>
+        /* ---------- The example scorecard ---------- */
+        .card-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; padding: 8px 18px 20px; }
+
+        .sc-paper {
+            min-width: 920px;
+            background: #fff;
+            border: 2px solid #1f2a55;
+            border-radius: 14px;
+            padding: 14px 14px 18px;
+            box-shadow: 0 2px 0 #e4e1d8, 0 14px 30px -18px rgba(0, 0, 0, 0.5);
+        }
+
+        .sc-title {
+            text-align: center;
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            font-weight: 700;
+            color: #1f2a55;
+            letter-spacing: 0.22em;
+            font-size: 1.05rem;
+            margin-bottom: 10px;
+        }
+
+        .sc-grid {
+            display: grid;
+            grid-template-columns: 128px repeat(9, 1fr) 46px repeat(9, 1fr) 46px 50px;
+            border-top: 1px solid #1f2a55;
+            border-left: 1px solid #1f2a55;
+        }
+
+        .c {
+            position: relative;
+            border-right: 1px solid #1f2a55;
+            border-bottom: 1px solid #1f2a55;
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        /* Printed text on the card */
+        .c.print {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            font-weight: 600;
+            color: #1f2a55;
+            font-size: 0.95rem;
+        }
+
+        .c.print.small { font-size: 0.8rem; min-height: 28px; color: #3a4472; }
+        .c.label { justify-content: flex-start; padding-left: 8px; gap: 6px; }
+        .c.shade { background: #f6f5f0; }
+        .c.dead { background: repeating-linear-gradient(135deg, #fafaf7 0 6px, #f1efe8 6px 8px); }
+
+        /* Handwriting */
+        .hw {
+            font-family: 'Caveat', 'Bradley Hand', cursive;
+            font-weight: 700;
+            color: #23305e;
+            font-size: 1.45rem;
+            line-height: 1;
+        }
+
+        .hw.sm { font-size: 1.1rem; }
+        .hw.stack { display: flex; flex-direction: column; font-size: 1.05rem; line-height: 0.95; }
+        .hw sup { font-size: 0.85rem; margin-left: 3px; vertical-align: 8px; }
+
+        .circ {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px; height: 28px;
+            border: 1.8px solid #23305e;
+            border-radius: 50%;
+        }
+
+        .circ.sm { width: 22px; height: 22px; }
+
+        .x {
+            position: absolute;
+            top: 1px; right: 4px;
+            font-family: 'Caveat', cursive;
+            font-weight: 700;
+            font-size: 1.05rem;
+            color: #23305e;
+        }
+
+        /* Numbered callouts */
+        .pin {
+            position: absolute;
+            z-index: 2;
+            width: 20px; height: 20px;
+            border-radius: 50%;
+            background: var(--loss);
+            color: #fff;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.68rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 0 2px #fff;
+        }
+
+        .pin.tl { top: -9px; left: -9px; }
+        .pin.tr { top: -9px; right: -9px; }
+        .pin.bl { bottom: -9px; left: -9px; }
+
+        .row-tag {
+            position: absolute;
+            right: 6px;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.58rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #8a90ad;
+        }
+
+        .scroll-hint { display: none; font-size: 0.75rem; color: var(--muted); padding: 0 18px 10px; }
+
+        /* ---------- Legend ---------- */
+        .legend-list { list-style: none; padding: 6px 18px 18px; display: grid; gap: 12px; }
+
+        .legend-list li { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; }
+
+        .legend-list .num {
+            width: 26px; height: 26px;
+            border-radius: 50%;
+            background: var(--loss);
+            color: #fff;
+            font-weight: 800;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .legend-list h4 { font-size: 0.95rem; color: var(--green-900); margin-bottom: 2px; }
+        .legend-list p { font-size: 0.85rem; line-height: 1.5; color: var(--muted); }
+        .legend-list p strong { color: var(--ink); }
+        .legend-list .ex { font-family: 'Caveat', cursive; font-weight: 700; font-size: 1.15rem; color: #23305e; }
+
+        .two-col { display: grid; grid-template-columns: 1fr; gap: 18px; margin-top: 18px; }
+
+        .plain-list { padding: 4px 18px 18px 38px; display: grid; gap: 8px; font-size: 0.86rem; line-height: 1.5; color: var(--muted); }
+        .plain-list strong { color: var(--ink); }
+
+        table.games { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+        table.games th, table.games td { text-align: left; padding: 9px 18px; border-top: 1px solid var(--line); vertical-align: top; }
+        table.games th { font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-weight: 700; border-top: 0; }
+        table.games td:first-child { font-weight: 700; color: var(--green-900); white-space: nowrap; }
+        table.games td.mark { color: var(--muted); }
+
+        @media (min-width: 720px) {
+            .two-col { grid-template-columns: 1fr 1fr; }
+            .legend-list { grid-template-columns: 1fr 1fr; column-gap: 26px; }
+        }
+
+        @media (max-width: 960px) {
+            .scroll-hint { display: block; }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-bg" aria-hidden="true"></div>
+
+    <header class="hero compact">
+        <div class="hero-content">
+            <div class="season-pill"><span class="dot"></span>Reminder</div>
+            <h1>How to Mark <em>the Card</em></h1>
+            <div class="subtitle">Mark it like this, snap a photo, and send it over</div>
+            <a class="hero-btn ghost" href="index.html"><span aria-hidden="true">←</span> Back to the leaderboard</a>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="section-title">
+            <h2>Example Card</h2>
+            <div class="hint">Numbers match the notes below</div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <div class="eyebrow">A fully marked card · Santa Ana CC</div>
+                    <h3>Everything I need, in one photo</h3>
+                </div>
+            </div>
+            <div class="scroll-hint">Scroll sideways to see the whole card →</div>
+            <div class="card-scroll">
+                <div class="sc-paper">
+                    <div class="sc-title">SANTA ANA COUNTRY CLUB</div>
+                    <div class="sc-grid" id="exampleCard"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-title">
+            <h2>What Each Mark Means</h2>
+        </div>
+        <div class="card">
+            <ol class="legend-list">
+                <li><span class="num">1</span><div>
+                    <h4>Handicap after each initial</h4>
+                    <p>Write each player's letter (<strong>B, M, C, A</strong>) with that day's handicap next to it, like <span class="ex">B 1</span>.</p>
+                </div></li>
+                <li><span class="num">2</span><div>
+                    <h4>Circle birdies</h4>
+                    <p>Circle any gross birdie. For an eagle, circle it twice. Feeds Birdies &amp; Eagles.</p>
+                </div></li>
+                <li><span class="num">3</span><div>
+                    <h4>X in the top right corner = 3-putt</h4>
+                    <p>One X for any 3-putt or worse. It counts for the <strong>front or back Snake</strong> and as −1 in the year-long WAMs &amp; Snakes.</p>
+                </div></li>
+                <li><span class="num">4</span><div>
+                    <h4>Team row: Bel-Air</h4>
+                    <p>Write <strong>your team's initials</strong> (you plus your partner, like <span class="ex">BC</span>). Then keep the match status from your side: <span class="ex">−1</span> one down, <span class="ex">+1</span> one up, <span class="ex">—</span> all square, blank for a halved hole. If the match is closed out, stack the new half-stake bet underneath.</p>
+                </div></li>
+                <li><span class="num">5</span><div>
+                    <h4>M row: Nassau with Murph</h4>
+                    <p>Status from your side. When someone goes 2 down, a press starts on the next hole; stack it under the main bet, like <span class="ex">+3 / +1</span>. Front and back are separate; the $40 overall is never pressed.</p>
+                </div></li>
+                <li><span class="num">6</span><div>
+                    <h4>CTP row: par 3s</h4>
+                    <p>Initials of who's closest on the green. <strong>Becker or Murph alone</strong> = they win both CTPs. <strong>Becker or Murph plus Colin or Bryan</strong>, like <span class="ex">M C</span> = Colin/Bryan wins the $5 game, Becker/Murph wins your side CTP. <strong>Blank</strong> = nobody on the green, it rolls.</p>
+                </div></li>
+                <li><span class="num">7</span><div>
+                    <h4>WAM row</h4>
+                    <p>Initials of whoever made a putt longer than the flagstick. If two people make one on the same hole, write both and <strong>circle who holds the WAM</strong>, like <span class="ex">B <span class="circ sm">M</span></span>.</p>
+                </div></li>
+                <li><span class="num">8</span><div>
+                    <h4>Totals are optional</h4>
+                    <p>Write OUT / IN / TOT as usual. I add every row up and check it against what you wrote, and I'll ask if anything doesn't match.</p>
+                </div></li>
+            </ol>
+        </div>
+
+        <div class="two-col">
+            <div class="card">
+                <div class="card-header"><div>
+                    <div class="eyebrow">No need to write these</div>
+                    <h3>I'll Work Out or Ask</h3>
+                </div></div>
+                <ul class="plain-list">
+                    <li><strong>Money for every game.</strong> I figure out every payout from the marks, then double-check your Team and M rows hole by hole.</li>
+                    <li><strong>CTP, WAM and snake totals.</strong> Come straight from the CTP row, WAM row and X's. No KP totals next to names.</li>
+                    <li><strong>Colin and Bryan's side bet.</strong> I'll ask every round who won and how much.</li>
+                    <li><strong>The date.</strong> I use the day you send the photo. Write it on the card only if it's a different day.</li>
+                    <li><strong>Anything unclear.</strong> I'll ask, one question at a time.</li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><div>
+                    <div class="eyebrow">Quick reference</div>
+                    <h3>Round Games</h3>
+                </div></div>
+                <table class="games">
+                    <thead><tr><th>Game</th><th>Stakes</th><th>Marked on</th></tr></thead>
+                    <tbody>
+                        <tr><td>Par 3 CTP</td><td>$5 a man, rolls when nobody hits the green</td><td class="mark">CTP row</td></tr>
+                        <tr><td>Snake</td><td>Front &amp; back: $20 + $5 per 3-putt, holder pays</td><td class="mark">X's</td></tr>
+                        <tr><td>WAM</td><td>$5 per WAM, holder after 18 collects from each</td><td class="mark">WAM row</td></tr>
+                        <tr><td>Bel-Air</td><td>2v2 low net, off the low man, $60 a man</td><td class="mark">Team row</td></tr>
+                        <tr><td>Nassau</td><td>Becker vs Murph, 20-20-40, auto press at 2 down</td><td class="mark">M row</td></tr>
+                        <tr><td>Side bet</td><td>Colin vs Bryan, whatever they play</td><td class="mark">I'll ask</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <a class="footer-link" href="index.html">← Back to the leaderboard</a>
+        <div class="tagline">"A tradition unlike any other"</div>
+        <small>Santa Ana Country Club · Est. 1901</small>
+    </footer>
+
+    <script>
+        // Example round: the practice card's real scores, Team row and M row,
+        // with example 3-putts, par 3 marks and WAMs added.
+        const PAR = [4, 4, 4, 3, 5, 4, 4, 5, 3, 4, 5, 3, 4, 3, 5, 4, 3, 5];
+        const SI = [9, 15, 1, 17, 3, 7, 13, 5, 11, 2, 6, 18, 4, 14, 8, 12, 16, 10];
+        const PLAYERS = [
+            { letter: 'B', hcp: 1,  gross: [5,4,5,3,5,5,3,5,3, 5,6,3,5,4,5,5,4,5], x: [8] },
+            { letter: 'M', hcp: 6,  gross: [5,3,7,3,6,6,5,6,5, 4,6,4,4,3,6,5,3,4], x: [3] },
+            { letter: 'C', hcp: 10, gross: [4,4,7,3,5,4,5,6,4, 6,6,4,6,4,6,4,3,7], x: [10] },
+            { letter: 'A', hcp: 10, gross: [4,4,5,3,6,3,5,5,4, 4,7,5,4,4,6,6,3,5], x: [11] }
+        ];
+        // Bel-Air status from Becker's side ('' = halved, '—' = all square)
+        const TEAM = ['', '−1', '−2', '', '−1', '−2', '−1', '−2', '−1', '−2', '−1', '—', '−1', '−2', '', '−1', '', '−2'];
+        // Nassau with Murph, presses stacked under the main bet
+        const NASSAU = ['', '−1', '—', '', '', '+1', '+2', '', ['+3', '+1'], '−1', '', '—', '−1', '−2', ['−1', '+1'], '', ['−2', '—'], ['−3', '−1']];
+        const CTP = { 4: ['B'], 9: [], 12: ['M', 'C'], 14: ['M'], 17: ['A'] };
+        const WAMS = { 5: { players: ['C'] }, 13: { players: ['A'] }, 16: { players: ['B', 'M'], holder: 'M' } };
+
+        // Where the numbered callouts sit: key = row|hole (hole 0 = label cell)
+        const PINS = { 'B|0': [1, 'tl'], 'B|7': [2, 'tr'], 'M|3': [3, 'tl'], 'team|0': [4, 'tl'], 'nassau|9': [5, 'tr'],
+                       'ctp|12': [6, 'tr'], 'wam|16': [7, 'tr'], 'B|tot': [8, 'tr'] };
+
+        const pin = key => PINS[key] ? `<span class="pin ${PINS[key][1]}">${PINS[key][0]}</span>` : '';
+        const sum = a => a.reduce((x, y) => x + y, 0);
+
+        let html = '';
+        const cell = (content, cls = '', key = '') => { html += `<div class="c ${cls}">${pin(key)}${content}</div>`; };
+
+        // Header rows (printed)
+        const printedRow = (label, values, out, inn, tot, small) => {
+            cell(label, `print label ${small ? 'small' : ''}`);
+            values.forEach((v, i) => {
+                cell(v, `print ${small ? 'small' : ''}`);
+                if (i === 8) cell(out, `print shade ${small ? 'small' : ''}`);
+            });
+            cell(inn, `print shade ${small ? 'small' : ''}`);
+            cell(tot, `print shade ${small ? 'small' : ''}`);
+        };
+        printedRow('HOLE', PAR.map((_, i) => i + 1), 'OUT', 'IN', 'TOT');
+        printedRow('Men’s Handicap', SI, '', '', '', true);
+
+        // Player rows (handwritten)
+        PLAYERS.forEach(p => {
+            cell(`<span class="hw">${p.letter}<sup>${p.hcp}</sup></span>`, 'label', `${p.letter}|0`);
+            p.gross.forEach((g, i) => {
+                const birdie = g === PAR[i] - 1;
+                const score = birdie ? `<span class="circ hw">${g}</span>` : `<span class="hw">${g}</span>`;
+                const x = p.x.includes(i + 1) ? '<span class="x">X</span>' : '';
+                cell(score + x, '', `${p.letter}|${i + 1}`);
+                if (i === 8) cell(`<span class="hw">${sum(p.gross.slice(0, 9))}</span>`, 'shade');
+            });
+            cell(`<span class="hw">${sum(p.gross.slice(9))}</span>`, 'shade');
+            cell(`<span class="hw">${sum(p.gross)}</span>`, 'shade', `${p.letter}|tot`);
+        });
+
+        // Team row
+        cell('<span class="print">Team</span> <span class="hw">BC</span>', 'label print', 'team|0');
+        TEAM.forEach((v, i) => {
+            cell(`<span class="hw sm">${v}</span>`, '', `team|${i + 1}`);
+            if (i === 8) cell('', 'shade');
+        });
+        cell('', 'shade'); cell('', 'shade');
+
+        printedRow('Par', PAR, 36, 36, 72);
+
+        // Nassau row
+        cell('<span class="hw">M</span> <span class="print">+/−</span>', 'label print', 'nassau|0');
+        NASSAU.forEach((v, i) => {
+            const content = Array.isArray(v) ? `<span class="hw stack"><span>${v[0]}</span><span>${v[1]}</span></span>` : `<span class="hw sm">${v}</span>`;
+            cell(content, '', `nassau|${i + 1}`);
+            if (i === 8) cell('', 'shade');
+        });
+        cell('', 'shade'); cell('', 'shade');
+
+        // Par 3 CTP row
+        cell('<span class="hw">CTP</span><span class="row-tag">par 3s</span>', 'label', 'ctp|0');
+        PAR.forEach((par, i) => {
+            const marks = CTP[i + 1];
+            cell(par === 3 ? `<span class="hw sm">${marks.join(' ')}</span>` : '', par === 3 ? '' : 'dead', `ctp|${i + 1}`);
+            if (i === 8) cell('', 'shade');
+        });
+        cell('', 'shade'); cell('', 'shade');
+
+        // WAM row
+        cell('<span class="hw">WAM</span>', 'label', 'wam|0');
+        PAR.forEach((_, i) => {
+            const w = WAMS[i + 1];
+            const content = w ? w.players.map(p => w.players.length > 1 && p === w.holder ? `<span class="circ sm">${p}</span>` : p).join(' ') : '';
+            cell(`<span class="hw sm">${content}</span>`, '', `wam|${i + 1}`);
+            if (i === 8) cell('', 'shade');
+        });
+        cell('', 'shade'); cell('', 'shade');
+
+        document.getElementById('exampleCard').innerHTML = html;
+    </script>
+</body>
+</html>

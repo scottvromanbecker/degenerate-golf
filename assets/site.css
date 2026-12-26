@@ -119,6 +119,9 @@ a { color: inherit; }
     transition: transform 0.15s ease, background 0.15s ease;
 }
 
+.hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 22px; }
+.hero-actions .hero-btn { margin-top: 0; }
+
 .hero-btn:hover { background: #fff; transform: translateY(-1px); }
 .hero-btn.ghost { background: rgba(6, 24, 15, 0.55); color: var(--gold-soft); border: 1px solid rgba(230, 193, 88, 0.55); }
 .hero-btn.ghost:hover { background: rgba(6, 24, 15, 0.8); }

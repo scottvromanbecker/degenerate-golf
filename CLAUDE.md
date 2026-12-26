@@ -6,6 +6,8 @@ Static site tracking golf bets between four players. Pushing to `main` publishes
   The Money – Daily (round games, already paid out, season to date), and every year-long bet.
 - `stats.html`: Season Stats. By Round (full card, game rows, money breakdown per round), By Player,
   By Hole, and Money (round-game ledger), with filters and sorting.
+- `scorecard.html`: "How to Mark the Card" reminder with an illustrated example card (linked from the
+  leaderboard's top banner). Update it whenever the card-marking rules below change.
 - `assets/season.js`: ALL scoring logic, shared by both pages. Change rules here only.
 - `assets/site.css`, `assets/avatars.js`: shared styles and player photos.
 - `data/rounds-2027.json`: the season's rounds. The only file that changes when a round is entered.
